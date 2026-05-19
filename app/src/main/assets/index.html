@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>결제일 가계부</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ece5d7; --surface:#fbf8f0; --surface-2:#f4eee0;
+    --ink:#211e18; --ink-soft:#7a7363; --ink-faint:#a59c87;
+    --line:#dad1bb; --accent:#2f5d4a; --accent-soft:#dfe8e0;
+    --danger:#ab4530; --shadow:0 14px 36px -18px rgba(40,34,20,.5); --r:18px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{font-family:'IBM Plex Sans KR',sans-serif;background:var(--paper);
+    color:var(--ink);line-height:1.45;overscroll-behavior:none;-webkit-font-smoothing:antialiased;}
+  .num{font-family:'Fraunces','IBM Plex Sans KR',serif;font-variant-numeric:tabular-nums;}
+  input,select,textarea,button{font-family:inherit;}
+
+  #app{max-width:480px;margin:0 auto;min-height:100%;position:relative;padding-bottom:118px;}
+
+  #loader{position:fixed;inset:0;background:var(--paper);display:flex;
+    align-items:center;justify-content:center;z-index:300;flex-direction:column;gap:14px;}
+  .spin{width:30px;height:30px;border:2.5px solid var(--line);
+    border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  #loader p{color:var(--ink-soft);font-size:13px;}
+
+  header{padding:22px 22px 6px;display:flex;justify-content:space-between;align-items:flex-start;}
+  .kicker{font-size:10.5px;letter-spacing:.22em;color:var(--ink-faint);
+    text-transform:uppercase;font-weight:600;}
+  header h1{font-family:'Fraunces',serif;font-weight:600;font-size:25px;
+    margin-top:3px;letter-spacing:-.01em;}
+  .menu-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface);font-size:17px;color:var(--ink-soft);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;flex:0 0 auto;}
+  .menu-btn:active{background:var(--surface-2);}
+
+  .reveal{opacity:0;transform:translateY(14px);animation:rise .55s cubic-bezier(.2,.7,.3,1) forwards;}
+  @keyframes rise{to{opacity:1;transform:none;}}
+
+  .summary{margin:14px 18px 0;background:var(--ink);color:#f4eede;
+    border-radius:var(--r);padding:22px 22px 18px;box-shadow:var(--shadow);
+    position:relative;overflow:hidden;}
+  .summary::after{content:"";position:absolute;right:-46px;top:-46px;width:160px;height:160px;
+    background:radial-gradient(circle,rgba(120,165,135,.4),transparent 70%);}
+  .summary .lbl{font-size:12px;letter-spacing:.03em;color:#bcb59f;}
+  .summary .amt{font-family:'Fraunces',serif;font-weight:500;font-size:41px;
+    letter-spacing:-.02em;margin:5px 0 2px;}
+  .summary .amt .won{font-size:21px;margin-left:2px;}
+  .summary .sub{font-size:11.5px;color:#a59d86;}
+  .sum-meta{display:flex;margin-top:15px;border-top:1px solid rgba(255,255,255,.1);padding-top:13px;}
+  .sum-meta div{flex:1;}
+  .sum-meta .v{font-family:'Fraunces',serif;font-size:17px;}
+  .sum-meta .k{font-size:10.5px;color:#a59d86;margin-top:1px;}
+
+  .sec-head{display:flex;justify-content:space-between;align-items:baseline;margin:25px 22px 10px;}
+  .sec-head h2{font-size:15px;font-weight:600;}
+  .sec-head .add-link{font-size:12.5px;color:var(--accent);font-weight:600;
+    cursor:pointer;background:none;border:none;}
+
+  .cards{display:flex;flex-direction:column;gap:10px;padding:0 18px;}
+  .card-row{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+    padding:15px 16px 15px 18px;display:flex;align-items:center;gap:13px;cursor:pointer;
+    position:relative;transition:transform .12s;}
+  .card-row:active{transform:scale(.985);}
+  .card-bar{width:5px;align-self:stretch;border-radius:4px;flex:0 0 5px;min-height:46px;}
+  .card-info{flex:1;min-width:0;}
+  .card-info .nm{font-weight:600;font-size:14.5px;}
+  .card-info .meta{font-size:11.5px;color:var(--ink-soft);margin-top:3px;
+    display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+  .pill{background:var(--surface-2);border-radius:6px;padding:1.5px 7px;
+    color:var(--ink-soft);font-size:10.5px;}
+  .card-amt{text-align:right;flex:0 0 auto;}
+  .card-amt .v{font-family:'Fraunces',serif;font-weight:500;font-size:19px;letter-spacing:-.01em;}
+  .card-amt .v .won{font-size:11.5px;}
+  .card-amt .c{font-size:10.5px;color:var(--ink-faint);margin-top:2px;}
+
+  .empty{margin:14px 18px;background:var(--surface);border:1px dashed var(--line);
+    border-radius:var(--r);padding:32px 22px;text-align:center;}
+  .empty .ico{font-size:28px;}
+  .empty p{color:var(--ink-soft);font-size:13px;margin:9px 0 16px;}
+  .empty .btns{display:flex;flex-direction:column;gap:9px;}
+
+  .btn{border:none;border-radius:13px;padding:13px 16px;font-size:13.5px;font-weight:600;
+    cursor:pointer;transition:transform .1s,filter .15s;width:100%;}
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--accent);color:#f4eede;}
+  .btn-ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);}
+  .btn-danger{background:none;color:var(--danger);border:1px solid var(--line);}
+
+  .fab{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);
+    z-index:90;background:var(--accent);color:#f4eede;border:none;
+    border-radius:30px;padding:15px 26px;font-size:14px;font-weight:600;cursor:pointer;
+    box-shadow:0 14px 30px -10px rgba(47,93,74,.7);display:flex;align-items:center;gap:8px;}
+  .fab:active{transform:translateX(-50%) scale(.95);}
+  .fab .plus{font-size:18px;line-height:1;}
+
+  #detail{display:none;}
+  .back-btn{background:none;border:none;color:var(--ink-soft);font-size:13px;
+    cursor:pointer;padding:6px 0;display:flex;align-items:center;gap:5px;font-weight:500;}
+  .detail-hero{margin:6px 18px 0;border-radius:var(--r);padding:20px 20px 18px;
+    color:#f4eede;position:relative;overflow:hidden;box-shadow:var(--shadow);}
+  .detail-hero .dh-top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .detail-hero .nm{font-size:16px;font-weight:600;}
+  .detail-hero .edit{background:rgba(255,255,255,.16);border:none;color:#f4eede;
+    font-size:11px;padding:5px 10px;border-radius:8px;cursor:pointer;}
+  .detail-hero .amt{font-family:'Fraunces',serif;font-size:33px;font-weight:500;margin-top:14px;}
+  .detail-hero .amt .won{font-size:17px;}
+  .detail-hero .rng{font-size:11.5px;opacity:.82;margin-top:3px;}
+
+  .cycle-chips{display:flex;gap:7px;overflow-x:auto;padding:14px 18px 4px;scrollbar-width:none;}
+  .cycle-chips::-webkit-scrollbar{display:none;}
+  .chip{flex:0 0 auto;background:var(--surface);border:1px solid var(--line);
+    border-radius:11px;padding:8px 12px;cursor:pointer;text-align:center;}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#f4eede;}
+  .chip .cm{font-size:11px;font-weight:600;}
+  .chip .cv{font-family:'Fraunces',serif;font-size:12px;margin-top:1px;opacity:.85;}
+
+  .breakdown{margin:12px 18px 0;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r);padding:15px 16px;}
+  .breakdown .bt{font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:10px;}
+  .brow{margin-bottom:9px;}
+  .brow:last-child{margin-bottom:0;}
+  .brow .bl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;}
+  .brow .bl .bn{color:var(--ink);}
+  .brow .bl .bv{font-family:'Fraunces',serif;color:var(--ink-soft);}
+  .bbar{height:6px;background:var(--surface-2);border-radius:4px;overflow:hidden;}
+  .bbar i{display:block;height:100%;border-radius:4px;background:var(--accent);}
+
+  .tx-list{padding:6px 18px 0;}
+  .tx-day{font-size:11px;color:var(--ink-faint);font-weight:600;margin:16px 4px 7px;
+    letter-spacing:.02em;}
+  .tx{background:var(--surface);border:1px solid var(--line);border-radius:13px;
+    padding:12px 14px;display:flex;align-items:center;gap:11px;cursor:pointer;margin-bottom:7px;}
+  .tx:active{background:var(--surface-2);}
+  .tx-ico{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);
+    display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 auto;}
+  .tx-mid{flex:1;min-width:0;}
+  .tx-mid .tm{font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;}
+  .tx-mid .ts{font-size:11px;color:var(--ink-faint);margin-top:1px;}
+  .tx-amt{font-family:'Fraunces',serif;font-weight:500;font-size:15px;flex:0 0 auto;}
+  .tx-amt.cancel{color:var(--danger);}
+  .tx-empty{text-align:center;color:var(--ink-faint);font-size:12.5px;padding:30px 0;}
+
+  .scrim{position:fixed;inset:0;background:rgba(33,30,24,.5);z-index:100;opacity:0;
+    pointer-events:none;transition:opacity .25s;}
+  .scrim.on{opacity:1;pointer-events:auto;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:110;background:var(--paper);
+    border-radius:24px 24px 0 0;max-width:480px;margin:0 auto;
+    transform:translateY(102%);transition:transform .32s cubic-bezier(.2,.8,.25,1);
+    max-height:92vh;overflow-y:auto;padding:8px 20px 30px;}
+  .sheet.on{transform:translateY(0);}
+  .grip{width:38px;height:4px;background:var(--line);border-radius:3px;margin:8px auto 14px;}
+  .sheet h3{font-size:17px;font-weight:600;margin-bottom:4px;}
+  .sheet .sd{font-size:12px;color:var(--ink-soft);margin-bottom:16px;}
+
+  .seg{display:flex;background:var(--surface-2);border-radius:12px;padding:4px;
+    margin-bottom:16px;gap:4px;}
+  .seg button{flex:1;border:none;background:none;padding:9px;border-radius:9px;
+    font-size:12.5px;font-weight:600;color:var(--ink-soft);cursor:pointer;}
+  .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.07);}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:11.5px;font-weight:600;color:var(--ink-soft);
+    margin-bottom:6px;letter-spacing:.01em;}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);
+    background:var(--surface);border-radius:11px;padding:12px 13px;font-size:14px;
+    color:var(--ink);outline:none;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);}
+  .field textarea{resize:none;min-height:96px;line-height:1.5;}
+  .field .hint{font-size:11px;color:var(--ink-faint);margin-top:5px;line-height:1.4;}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+
+  .amt-input{position:relative;}
+  .amt-input input{font-family:'Fraunces',serif;font-size:22px;font-weight:500;padding-right:34px;}
+  .amt-input .won-s{position:absolute;right:14px;top:50%;transform:translateY(-50%);
+    color:var(--ink-faint);font-size:15px;}
+
+  .colors{display:flex;gap:9px;flex-wrap:wrap;}
+  .swatch{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;}
+  .swatch.on{border-color:var(--ink);}
+
+  .cats{display:flex;gap:7px;flex-wrap:wrap;}
+  .cat-chip{border:1px solid var(--line);background:var(--surface);border-radius:9px;
+    padding:7px 11px;font-size:12px;cursor:pointer;color:var(--ink-soft);}
+  .cat-chip.on{background:var(--ink);color:#f4eede;border-color:var(--ink);}
+
+  .parse-box{background:var(--accent-soft);border:1px solid #bcd0c0;border-radius:12px;
+    padding:11px 13px;font-size:12px;color:#2c4d3e;margin-bottom:14px;display:none;line-height:1.5;}
+  .parse-box.on{display:block;}
+  .ex-text{background:var(--surface-2);border-radius:9px;padding:9px 11px;font-size:11px;
+    color:var(--ink-soft);margin-top:8px;line-height:1.5;}
+  .ex-text b{color:var(--accent);cursor:pointer;}
+
+  .sheet-actions{display:flex;flex-direction:column;gap:9px;margin-top:18px;}
+
+  .menu-item{display:flex;align-items:center;gap:12px;padding:14px 6px;
+    border-bottom:1px solid var(--line);cursor:pointer;font-size:14px;}
+  .menu-item:last-child{border-bottom:none;}
+  .menu-item .mi{font-size:16px;width:24px;text-align:center;color:var(--ink-soft);}
+  .menu-item.danger{color:var(--danger);}
+  .menu-item.danger .mi{color:var(--danger);}
+
+  #toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:#f4eede;padding:11px 18px;border-radius:11px;font-size:12.5px;
+    z-index:200;opacity:0;transition:.28s;pointer-events:none;max-width:90%;text-align:center;}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .help-body{font-size:12.5px;color:var(--ink-soft);line-height:1.65;}
+  .help-body b{color:var(--ink);}
+  .help-body p{margin-bottom:9px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="home">
+    <header>
+      <div>
+        <div class="kicker">Card Billing Tracker</div>
+        <h1>결제일 가계부</h1>
+      </div>
+      <button class="menu-btn" onclick="openMenu()">⋯</button>
+    </header>
+    <div id="summary-wrap"></div>
+    <div class="sec-head">
+      <h2>내 카드</h2>
+      <button class="add-link" onclick="openCardSheet()">+ 카드 추가</button>
+    </div>
+    <div id="cards-wrap"></div>
+  </div>
+
+  <div id="detail">
+    <header style="padding-bottom:2px;">
+      <button class="back-btn" onclick="goHome()">‹ 뒤로</button>
+    </header>
+    <div id="detail-body"></div>
+  </div>
+
+  <button class="fab" onclick="openTxSheet()"><span class="plus">+</span> 사용내역 추가</button>
+</div>
+
+<div id="loader"><div class="spin"></div><p>불러오는 중…</p></div>
+<div id="toast"></div>
+<div class="scrim" id="scrim" onclick="closeAll()"></div>
+
+<div class="sheet" id="cardSheet">
+  <div class="grip"></div>
+  <h3 id="cardSheetTitle">카드 추가</h3>
+  <p class="sd">카드사별 이용기간(청구주기)에 맞춰 사용금액을 묶어줍니다.</p>
+  <div class="field">
+    <label>카드 이름</label>
+    <input id="cardName" type="text" placeholder="예: 신한 Deep Dream" maxlength="20">
+  </div>
+  <div class="field">
+    <label>색상</label>
+    <div class="colors" id="colorPick"></div>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label>이용기간 시작일</label>
+      <select id="cardCycle"></select>
+      <div class="hint">매월 1일~말일이면 <b>1일</b>. 카드사 앱·명세서의 '이용기간'에서 확인.</div>
+    </div>
+    <div class="field">
+      <label>결제일</label>
+      <select id="cardPay"></select>
+      <div class="hint">대금이 빠지는 날 (표시용).</div>
+    </div>
+  </div>
+  <div class="sheet-actions">
+    <button class="btn btn-primary" onclick="saveCard()">저장</button>
+    <button class="btn btn-danger" id="cardDeleteBtn" style="display:none" onclick="deleteCard()">이 카드 삭제</button>
+  </div>
+</div>
+
+<div class="sheet" id="txSheet">
+  <div class="grip"></div>
+  <h3 id="txSheetTitle">사용내역 추가</h3>
+  <div class="seg" id="txSeg">
+    <button data-m="manual" class="on" onclick="setTxMode('manual')">직접 입력</button>
+    <button data-m="sms" onclick="setTxMode('sms')">문자 인식</button>
+  </div>
+
+  <div id="smsPanel" style="display:none">
+    <div class="field">
+      <label>결제 문자 붙여넣기</label>
+      <textarea id="smsText" placeholder="카드 승인 문자를 그대로 붙여넣으세요"></textarea>
+      <div class="ex-text">
+        예시 (탭하면 채워짐):<br>
+        <b onclick="fillExample()">[Web발신] 신한카드 승인 12,500원 일시불 05/19 14:23 스타벅스강남점</b>
+      </div>
+    </div>
+    <button class="btn btn-ghost" onclick="runParse()">문자에서 인식하기</button>
+  </div>
+
+  <div id="manualPanel">
+    <div class="parse-box" id="parseBox"></div>
+    <div class="field">
+      <label>카드</label>
+      <select id="txCard"></select>
+    </div>
+    <div class="field amt-input">
+      <label>금액</label>
+      <input id="txAmount" type="number" inputmode="numeric" placeholder="0">
+      <span class="won-s">원</span>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>날짜</label>
+        <input id="txDate" type="date">
+      </div>
+      <div class="field" style="flex:0 0 116px">
+        <label>유형</label>
+        <select id="txType">
+          <option value="use">사용</option>
+          <option value="cancel">취소/환불</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>분류</label>
+      <div class="cats" id="catPick"></div>
+    </div>
+    <div class="field">
+      <label>가맹점 / 메모</label>
+      <input id="txMemo" type="text" placeholder="예: 스타벅스 강남점" maxlength="40">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" onclick="saveTx()">저장</button>
+      <button class="btn btn-danger" id="txDeleteBtn" style="display:none" onclick="deleteTx()">이 내역 삭제</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="menuSheet">
+  <div class="grip"></div>
+  <h3>설정</h3>
+  <p class="sd">데이터는 이 기기에 저장됩니다.</p>
+  <div class="menu-item" onclick="openHelp()"><span class="mi">?</span>이용기간·결제일이 헷갈려요</div>
+  <div class="menu-item" onclick="exportCSV()"><span class="mi">⇩</span>CSV로 내보내기</div>
+  <div class="menu-item danger" onclick="resetAll()"><span class="mi">⌫</span>전체 데이터 초기화</div>
+</div>
+
+<div class="sheet" id="helpSheet">
+  <div class="grip"></div>
+  <h3>이용기간 & 결제일</h3>
+  <div class="help-body" style="margin-top:10px">
+    <p><b>결제일</b>은 카드 대금이 통장에서 빠지는 날이에요.</p>
+    <p><b>이용기간</b>은 그 결제일에 청구되는 사용분의 기간이고, 보통 달력상 1일~말일과 다릅니다. 카드사가 결제일마다 다르게 정해둬요.</p>
+    <p>이 앱은 <b>이용기간 시작일</b>만 알면 됩니다. 그 날짜부터 다음 시작일 전날까지를 한 '결제분'으로 묶어 합계를 냅니다.</p>
+    <p>모른다면 카드사 앱·명세서의 '이용기간 / 이용내역 조회'에서 시작 날짜를 확인하세요. 매월 1일~말일 주기라면 <b>1</b>을 고르면 됩니다.</p>
+  </div>
+  <div class="sheet-actions">
+    <button class="btn btn-ghost" onclick="closeAll()">알겠어요</button>
+  </div>
+</div>
+
+<script>
+const STORE_KEY='card-tracker-data-v1';
+let state={cards:[],transactions:[]};
+let view='home', detailCardId=null, detailCycleKey=null;
+let editingCardId=null, editingTxId=null;
+let pickColor='#2f5d4a', pickCat='기타', txMode='manual';
+
+const COLORS=['#2f5d4a','#9c3d2e','#3a567d','#9a7430','#6b4a78','#41806a','#a8567a','#4a4a52'];
+const CATS=['식비','카페/간식','쇼핑','교통','문화/여가','의료','공과금','기타'];
+const CAT_ICON={'식비':'🍚','카페/간식':'☕','쇼핑':'🛍️','교통':'🚌','문화/여가':'🎬','의료':'💊','공과금':'🧾','기타':'•'};
+const ISSUERS=['신한','국민','KB','삼성','현대','롯데','우리','하나','비씨','BC','NH','농협','카카오','카뱅','토스','씨티','IBK','기업'];
+
+async function loadState(){
+  try{
+    const raw=localStorage.getItem(STORE_KEY);
+    if(raw){const p=JSON.parse(raw);state.cards=p.cards||[];state.transactions=p.transactions||[];}
+  }catch(e){}
+}
+async function saveState(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+  catch(e){toast('저장에 실패했어요');}
+}
+
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmt=n=>Math.round(n).toLocaleString('ko-KR');
+function todayYMD(){return ymd(new Date());}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseYMD(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function mdShort(d){return(d.getMonth()+1)+'/'+d.getDate();}
+
+function cycleStart(date,startDay){
+  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  if(d.getDate()>=startDay)return new Date(d.getFullYear(),d.getMonth(),startDay);
+  return new Date(d.getFullYear(),d.getMonth()-1,startDay);
+}
+function cycleEnd(start,startDay){
+  const n=new Date(start.getFullYear(),start.getMonth()+1,startDay);
+  return new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
+}
+function cycleKeyOf(dateStr,startDay){return ymd(cycleStart(parseYMD(dateStr),startDay));}
+function cycleLabel(startKey,startDay){
+  const s=parseYMD(startKey), e=cycleEnd(s,startDay);
+  return {start:s,end:e,short:(e.getMonth()+1)+'월',range:mdShort(s)+'–'+mdShort(e)};
+}
+function txOfCard(cid){return state.transactions.filter(t=>t.cardId===cid);}
+function cycleTotal(cid,startDay,startKey){
+  return txOfCard(cid).filter(t=>cycleKeyOf(t.date,startDay)===startKey)
+    .reduce((s,t)=>s+(t.type==='cancel'?-t.amount:t.amount),0);
+}
+function currentCycleKey(card){return ymd(cycleStart(new Date(),card.cycleStartDay));}
+
+function render(){
+  if(view==='home'){document.getElementById('home').style.display='';document.getElementById('detail').style.display='none';renderHome();}
+  else{document.getElementById('home').style.display='none';document.getElementById('detail').style.display='';renderDetail();}
+}
+
+function renderHome(){
+  let total=0,count=0;
+  state.cards.forEach(c=>{
+    const ck=currentCycleKey(c);
+    total+=cycleTotal(c.id,c.cycleStartDay,ck);
+    count+=txOfCard(c.id).filter(t=>cycleKeyOf(t.date,c.cycleStartDay)===ck).length;
+  });
+  document.getElementById('summary-wrap').innerHTML=`
+    <div class="summary reveal">
+      <div class="lbl">이번 결제분 합계 · 카드 ${state.cards.length}개</div>
+      <div class="amt num">${fmt(total)}<span class="won">원</span></div>
+      <div class="sub">각 카드의 현재 이용기간 사용액을 더한 값이에요</div>
+      <div class="sum-meta">
+        <div><div class="v num">${count}</div><div class="k">이번 결제분 건수</div></div>
+        <div><div class="v num">${state.transactions.length}</div><div class="k">전체 내역</div></div>
+        <div><div class="v num">${count?fmt(total/count):0}</div><div class="k">건당 평균(원)</div></div>
+      </div>
+    </div>`;
+
+  const cw=document.getElementById('cards-wrap');
+  if(state.cards.length===0){
+    cw.innerHTML=`
+      <div class="empty reveal" style="animation-delay:.08s">
+        <div class="ico">💳</div>
+        <p>아직 등록된 카드가 없어요.<br>카드를 추가하면 결제일 기준으로<br>사용금액을 묶어 보여드려요.</p>
+        <div class="btns">
+          <button class="btn btn-primary" onclick="openCardSheet()">카드 추가하기</button>
+          <button class="btn btn-ghost" onclick="loadSample()">예시 데이터로 둘러보기</button>
+        </div>
+      </div>`;
+    return;
+  }
+  cw.innerHTML='<div class="cards">'+state.cards.map((c,i)=>{
+    const ck=currentCycleKey(c), t=cycleTotal(c.id,c.cycleStartDay,ck);
+    const lab=cycleLabel(ck,c.cycleStartDay);
+    const cnt=txOfCard(c.id).filter(x=>cycleKeyOf(x.date,c.cycleStartDay)===ck).length;
+    return `<div class="card-row reveal" style="animation-delay:${.06*(i+1)}s" onclick="openDetail('${c.id}')">
+      <div class="card-bar" style="background:${c.color}"></div>
+      <div class="card-info">
+        <div class="nm">${esc(c.name)}</div>
+        <div class="meta">
+          <span class="pill">이용 ${lab.range}</span>
+          <span class="pill">결제일 ${c.paymentDay}일</span>
+        </div>
+      </div>
+      <div class="card-amt">
+        <div class="v num">${fmt(t)}<span class="won">원</span></div>
+        <div class="c">이번 결제분 · ${cnt}건</div>
+      </div>
+    </div>`;
+  }).join('')+'</div>';
+}
+
+function openDetail(cid){detailCardId=cid;detailCycleKey=currentCycleKey(getCard(cid));view='detail';render();window.scrollTo(0,0);}
+function goHome(){view='home';render();window.scrollTo(0,0);}
+
+function cyclesOf(card){
+  const set=new Set(txOfCard(card.id).map(t=>cycleKeyOf(t.date,card.cycleStartDay)));
+  set.add(currentCycleKey(card));
+  return[...set].sort((a,b)=>b<a?-1:1);
+}
+
+function renderDetail(){
+  const c=getCard(detailCardId);
+  if(!c){goHome();return;}
+  const cycles=cyclesOf(c);
+  if(!cycles.includes(detailCycleKey))detailCycleKey=currentCycleKey(c);
+  const lab=cycleLabel(detailCycleKey,c.cycleStartDay);
+  const total=cycleTotal(c.id,c.cycleStartDay,detailCycleKey);
+  const isCur=detailCycleKey===currentCycleKey(c);
+
+  const txs=txOfCard(c.id).filter(t=>cycleKeyOf(t.date,c.cycleStartDay)===detailCycleKey);
+  const byCat={};
+  txs.forEach(t=>{const v=t.type==='cancel'?-t.amount:t.amount;byCat[t.category]=(byCat[t.category]||0)+v;});
+  const catRows=Object.entries(byCat).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  const maxCat=catRows.length?catRows[0][1]:1;
+
+  const sorted=[...txs].sort((a,b)=>b.date<a.date?-1:(b.date>a.date?1:0));
+  let txHtml='';
+  if(sorted.length===0)txHtml='<div class="tx-empty">이 결제분에 등록된 내역이 없어요</div>';
+  else{
+    let lastDay='';
+    sorted.forEach(t=>{
+      if(t.date!==lastDay){lastDay=t.date;const d=parseYMD(t.date);
+        txHtml+=`<div class="tx-day">${d.getMonth()+1}월 ${d.getDate()}일</div>`;}
+      const cancel=t.type==='cancel';
+      txHtml+=`<div class="tx" onclick="openTxEdit('${t.id}')">
+        <div class="tx-ico">${CAT_ICON[t.category]||'•'}</div>
+        <div class="tx-mid">
+          <div class="tm">${esc(t.memo||t.category)}</div>
+          <div class="ts">${t.category}${cancel?' · 취소/환불':''}</div>
+        </div>
+        <div class="tx-amt ${cancel?'cancel':''} num">${cancel?'-':''}${fmt(t.amount)}원</div>
+      </div>`;
+    });
+  }
+
+  document.getElementById('detail-body').innerHTML=`
+    <div class="detail-hero" style="background:${c.color}">
+      <div class="dh-top">
+        <div class="nm">${esc(c.name)}</div>
+        <button class="edit" onclick="openCardSheet('${c.id}')">설정</button>
+      </div>
+      <div class="amt num">${fmt(total)}<span class="won">원</span></div>
+      <div class="rng">${isCur?'이번 결제분 · ':''}이용기간 ${lab.range} · 결제일 매월 ${c.paymentDay}일</div>
+    </div>
+    <div class="cycle-chips">
+      ${cycles.map(k=>{const l=cycleLabel(k,c.cycleStartDay);
+        const tt=cycleTotal(c.id,c.cycleStartDay,k);
+        return `<div class="chip ${k===detailCycleKey?'on':''}" onclick="selCycle('${k}')">
+          <div class="cm">${l.range}</div><div class="cv num">${fmt(tt)}원</div></div>`;}).join('')}
+    </div>
+    ${catRows.length?`<div class="breakdown">
+      <div class="bt">분류별 사용액</div>
+      ${catRows.map(([n,v])=>`<div class="brow">
+        <div class="bl"><span class="bn">${CAT_ICON[n]||'•'} ${n}</span><span class="bv num">${fmt(v)}원</span></div>
+        <div class="bbar"><i style="width:${Math.max(6,v/maxCat*100)}%;background:${c.color}"></i></div>
+      </div>`).join('')}
+    </div>`:''}
+    <div class="tx-list">${txHtml}</div>`;
+}
+function selCycle(k){detailCycleKey=k;renderDetail();}
+
+function openCardSheet(cid){
+  editingCardId=cid||null;
+  document.getElementById('cardSheetTitle').textContent=cid?'카드 수정':'카드 추가';
+  document.getElementById('cardDeleteBtn').style.display=cid?'block':'none';
+  document.getElementById('colorPick').innerHTML=COLORS.map(c=>
+    `<div class="swatch" data-c="${c}" style="background:${c}" onclick="pickColorFn('${c}')"></div>`).join('');
+  const cyc=document.getElementById('cardCycle'); cyc.innerHTML='';
+  for(let i=1;i<=28;i++)cyc.innerHTML+=`<option value="${i}">${i}일</option>`;
+  const pay=document.getElementById('cardPay'); pay.innerHTML='';
+  for(let i=1;i<=31;i++)pay.innerHTML+=`<option value="${i}">${i}일</option>`;
+  if(cid){const c=getCard(cid);
+    document.getElementById('cardName').value=c.name;
+    cyc.value=c.cycleStartDay; pay.value=c.paymentDay; pickColorFn(c.color);
+  }else{
+    document.getElementById('cardName').value='';
+    cyc.value=1; pay.value=14; pickColorFn(COLORS[state.cards.length%COLORS.length]);
+  }
+  openSheet('cardSheet');
+}
+function pickColorFn(c){pickColor=c;
+  document.querySelectorAll('#colorPick .swatch').forEach(s=>s.classList.toggle('on',s.dataset.c===c));}
+async function saveCard(){
+  const name=document.getElementById('cardName').value.trim();
+  if(!name){toast('카드 이름을 입력해 주세요');return;}
+  const data={name,color:pickColor,
+    cycleStartDay:+document.getElementById('cardCycle').value,
+    paymentDay:+document.getElementById('cardPay').value};
+  if(editingCardId){Object.assign(getCard(editingCardId),data);}
+  else{state.cards.push({id:uid(),...data});}
+  await saveState();closeAll();render();toast(editingCardId?'카드를 수정했어요':'카드를 추가했어요');
+}
+async function deleteCard(){
+  if(!confirm('이 카드와 관련 사용내역이 모두 삭제됩니다.'))return;
+  state.transactions=state.transactions.filter(t=>t.cardId!==editingCardId);
+  state.cards=state.cards.filter(c=>c.id!==editingCardId);
+  await saveState();closeAll();goHome();toast('카드를 삭제했어요');
+}
+
+function openTxSheet(){
+  if(state.cards.length===0){toast('먼저 카드를 추가해 주세요');openCardSheet();return;}
+  editingTxId=null;
+  document.getElementById('txSheetTitle').textContent='사용내역 추가';
+  document.getElementById('txDeleteBtn').style.display='none';
+  buildTxCardOptions();
+  document.getElementById('txAmount').value='';
+  document.getElementById('txMemo').value='';
+  document.getElementById('txDate').value=todayYMD();
+  document.getElementById('txType').value='use';
+  document.getElementById('smsText').value='';
+  if(view==='detail')document.getElementById('txCard').value=detailCardId;
+  setCat('기타'); setTxMode('manual');
+  document.getElementById('parseBox').classList.remove('on');
+  openSheet('txSheet');
+}
+function openTxEdit(tid){
+  const t=state.transactions.find(x=>x.id===tid); if(!t)return;
+  editingTxId=tid;
+  document.getElementById('txSheetTitle').textContent='사용내역 수정';
+  document.getElementById('txDeleteBtn').style.display='block';
+  buildTxCardOptions();
+  document.getElementById('txCard').value=t.cardId;
+  document.getElementById('txAmount').value=t.amount;
+  document.getElementById('txMemo').value=t.memo||'';
+  document.getElementById('txDate').value=t.date;
+  document.getElementById('txType').value=t.type||'use';
+  setCat(t.category); setTxMode('manual');
+  document.getElementById('parseBox').classList.remove('on');
+  openSheet('txSheet');
+}
+function buildTxCardOptions(){
+  document.getElementById('txCard').innerHTML=state.cards.map(c=>
+    `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+}
+function buildCats(){
+  document.getElementById('catPick').innerHTML=CATS.map(c=>
+    `<div class="cat-chip" data-cat="${c}" onclick="setCat('${c}')">${CAT_ICON[c]} ${c}</div>`).join('');
+}
+function setCat(c){pickCat=c;
+  document.querySelectorAll('#catPick .cat-chip').forEach(x=>x.classList.toggle('on',x.dataset.cat===c));}
+function setTxMode(m){txMode=m;
+  document.querySelectorAll('#txSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  document.getElementById('smsPanel').style.display=m==='sms'?'':'none';
+  document.getElementById('manualPanel').style.display=m==='sms'?'none':'';
+}
+async function saveTx(){
+  const amount=parseInt((document.getElementById('txAmount').value||'').replace(/[^0-9]/g,''),10);
+  if(!amount||amount<=0){toast('금액을 올바르게 입력해 주세요');return;}
+  const data={
+    cardId:document.getElementById('txCard').value,
+    amount, date:document.getElementById('txDate').value||todayYMD(),
+    type:document.getElementById('txType').value,
+    category:pickCat, memo:document.getElementById('txMemo').value.trim()
+  };
+  if(editingTxId){Object.assign(state.transactions.find(t=>t.id===editingTxId),data);}
+  else{state.transactions.push({id:uid(),...data});}
+  await saveState();closeAll();render();toast(editingTxId?'내역을 수정했어요':'내역을 추가했어요');
+}
+async function deleteTx(){
+  state.transactions=state.transactions.filter(t=>t.id!==editingTxId);
+  await saveState();closeAll();render();toast('내역을 삭제했어요');
+}
+
+function fillExample(){
+  document.getElementById('smsText').value='[Web발신] 신한카드 승인 12,500원 일시불 05/19 14:23 스타벅스강남점';
+}
+function runParse(){
+  const raw=document.getElementById('smsText').value.trim();
+  if(!raw){toast('문자 내용을 붙여넣어 주세요');return;}
+  const r=parseSMS(raw);
+  if(!r.amount){toast('금액을 인식하지 못했어요. 직접 입력해 주세요');setTxMode('manual');return;}
+  document.getElementById('txAmount').value=r.amount;
+  document.getElementById('txDate').value=r.date;
+  document.getElementById('txType').value=r.isCancel?'cancel':'use';
+  document.getElementById('txMemo').value=r.merchant||'';
+  setCat(guessCategory(r.merchant));
+  if(r.cardId)document.getElementById('txCard').value=r.cardId;
+  const pb=document.getElementById('parseBox');
+  pb.innerHTML=`✓ 문자에서 인식했어요 — <b>${fmt(r.amount)}원</b>${r.isCancel?' (취소)':''}`
+    +`${r.cardGuess?` · ${esc(r.cardGuess)}`:''}${r.merchant?` · ${esc(r.merchant)}`:''}<br>`
+    +`<span style="opacity:.8">내용을 확인하고 저장하세요.</span>`;
+  pb.classList.add('on');
+  setTxMode('manual');
+}
+function parseSMS(text){
+  const res={amount:0,cardId:null,cardGuess:'',date:todayYMD(),merchant:'',isCancel:false};
+  res.isCancel=/취소|환불|승인취소/.test(text);
+  const amts=[...text.matchAll(/([\d,]{2,})\s*원/g)].map(m=>parseInt(m[1].replace(/,/g,''),10)).filter(n=>n>0);
+  if(amts.length)res.amount=Math.max(...amts);
+  const dm=text.match(/(\d{1,2})[\/\.\-](\d{1,2})/);
+  if(dm){const mo=+dm[1],da=+dm[2];
+    if(mo>=1&&mo<=12&&da>=1&&da<=31){res.date=ymd(new Date(new Date().getFullYear(),mo-1,da));}
+  }
+  for(const iss of ISSUERS){
+    if(text.includes(iss)){
+      res.cardGuess=iss;
+      const found=state.cards.find(c=>c.name.includes(iss));
+      if(found)res.cardId=found.id;
+      break;
+    }
+  }
+  let m=text
+    .replace(/\[?Web발신\]?/gi,'')
+    .replace(/[\d,]+\s*원/g,'')
+    .replace(/\d{1,2}[\/\.\-]\d{1,2}/g,'')
+    .replace(/\d{1,2}:\d{2}/g,'')
+    .replace(/(승인취소|승인|취소|환불|일시불|할부|개월|누적|잔액|결제|체크|신용)/g,'')
+    .replace(/[가-힣]{2,4}님/g,'')
+    .replace(new RegExp('('+ISSUERS.join('|')+')카드?','g'),'')
+    .replace(/[()\[\]]/g,' ')
+    .trim();
+  const parts=m.split(/\s+/).filter(w=>w.length>1&&!/^\d+$/.test(w));
+  if(parts.length)res.merchant=parts.slice(-2).join(' ');
+  return res;
+}
+function guessCategory(merchant){
+  if(!merchant)return'기타';
+  const m=merchant;
+  if(/스타벅스|커피|카페|투썸|이디야|베이커리|파리바게|던킨/.test(m))return'카페/간식';
+  if(/택시|버스|지하철|주유|충전|교통|코레일|SRT|카카오T/.test(m))return'교통';
+  if(/식당|국밥|김밥|마라|치킨|피자|배달|쿠팡이츠|배민|분식|고기/.test(m))return'식비';
+  if(/병원|약국|의원|클리닉|치과/.test(m))return'의료';
+  if(/영화|CGV|메가박스|롯데시네마|서점|문화|PC방/.test(m))return'문화/여가';
+  if(/통신|전기|가스|수도|관리비|보험|텔레콤/.test(m))return'공과금';
+  if(/마트|쿠팡|이마트|홈플러스|편의점|GS25|CU|세븐일레븐|백화점|올리브영|무신사|쇼핑/.test(m))return'쇼핑';
+  return'기타';
+}
+
+function openMenu(){openSheet('menuSheet');}
+function openHelp(){closeAll();setTimeout(()=>openSheet('helpSheet'),280);}
+function exportCSV(){
+  if(state.transactions.length===0){toast('내보낼 내역이 없어요');return;}
+  const cardName=id=>{const c=getCard(id);return c?c.name:'(삭제됨)';};
+  let rows=[['날짜','카드','분류','유형','금액','메모']];
+  [...state.transactions].sort((a,b)=>a.date<b.date?-1:1).forEach(t=>{
+    rows.push([t.date,cardName(t.cardId),t.category,t.type==='cancel'?'취소':'사용',t.amount,(t.memo||'').replace(/,/g,' ')]);
+  });
+  const csv='\uFEFF'+rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='card-tracker.csv'; a.click();
+  closeAll();toast('CSV를 내보냈어요');
+}
+async function resetAll(){
+  if(!confirm('모든 카드와 사용내역이 삭제됩니다. 계속할까요?'))return;
+  state={cards:[],transactions:[]};
+  try{localStorage.removeItem(STORE_KEY);}catch(e){}
+  closeAll();goHome();toast('초기화했어요');
+}
+
+async function loadSample(){
+  const c1=uid(),c2=uid();
+  state.cards=[
+    {id:c1,name:'신한 Deep Dream',color:'#3a567d',cycleStartDay:1,paymentDay:14},
+    {id:c2,name:'현대카드 M',color:'#9c3d2e',cycleStartDay:12,paymentDay:25}
+  ];
+  const mk=(cid,daysAgo,amount,cat,memo,type)=>{
+    const d=new Date();d.setDate(d.getDate()-daysAgo);
+    return{id:uid(),cardId:cid,date:ymd(d),amount,category:cat,memo,type:type||'use'};
+  };
+  state.transactions=[
+    mk(c1,1,12500,'카페/간식','스타벅스 강남점'),
+    mk(c1,2,38000,'식비','한솥 본사식당'),
+    mk(c1,4,54200,'쇼핑','쿠팡'),
+    mk(c1,9,3000,'교통','지하철 충전'),
+    mk(c1,18,9900,'문화/여가','넷플릭스'),
+    mk(c1,33,67000,'쇼핑','이마트'),
+    mk(c2,3,23400,'식비','배달의민족'),
+    mk(c2,6,15000,'카페/간식','투썸플레이스'),
+    mk(c2,11,89000,'쇼핑','무신사'),
+    mk(c2,5,15000,'쇼핑','무신사 반품','cancel'),
+    mk(c2,21,42000,'공과금','SK텔레콤')
+  ];
+  await saveState();render();toast('예시 데이터를 불러왔어요');
+}
+
+function getCard(id){return state.cards.find(c=>c.id===id);}
+function esc(s){return(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function openSheet(id){document.getElementById('scrim').classList.add('on');
+  document.getElementById(id).classList.add('on');}
+function closeAll(){document.getElementById('scrim').classList.remove('on');
+  document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('on'));}
+let toastT;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;
+  el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200);}
+
+/* called by the Android wrapper when the hardware back button is pressed */
+window.androidBack=function(){
+  if(document.querySelector('.sheet.on')){closeAll();return 'handled';}
+  if(view==='detail'){goHome();return 'handled';}
+  return 'exit';
+};
+/* called by the optional native SMS receiver: jsonText = [{"text":"..."}] */
+window.importSms=async function(jsonText){
+  try{
+    const items=JSON.parse(jsonText);
+    let n=0;
+    items.forEach(it=>{
+      const r=parseSMS(it.text||'');
+      if(!r.amount)return;
+      const cid=r.cardId||(state.cards[0]&&state.cards[0].id);
+      if(!cid)return;
+      state.transactions.push({id:uid(),cardId:cid,amount:r.amount,date:r.date,
+        type:r.isCancel?'cancel':'use',category:guessCategory(r.merchant),
+        memo:r.merchant||'(문자 자동 인식)'});
+      n++;
+    });
+    if(n){await saveState();render();toast(n+'건을 문자에서 가져왔어요');}
+  }catch(e){}
+};
+
+(async function init(){
+  buildCats();
+  await loadState();
+  document.getElementById('loader').style.display='none';
+  render();
+})();
+</script>
+</body>
+</html>
